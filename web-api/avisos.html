@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Central de Avisos em Tempo Real</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: rgba(255, 255, 255, 0.08);
+      --panel-strong: rgba(255, 255, 255, 0.12);
+      --border: rgba(255, 255, 255, 0.14);
+      --text: #eef2ff;
+      --muted: #b6c0e0;
+      --accent: #7c3aed;
+      --accent-2: #06b6d4;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, Arial, Helvetica, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(124, 58, 237, 0.35), transparent 35%),
+        radial-gradient(circle at top right, rgba(6, 182, 212, 0.25), transparent 30%),
+        linear-gradient(135deg, #060816, #0b1020 45%, #121933);
+      overflow-x: hidden;
+    }
+
+    .shell {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 32px 20px 48px;
+    }
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: linear-gradient(135deg, rgba(124, 58, 237, 0.20), rgba(6, 182, 212, 0.12));
+      backdrop-filter: blur(14px);
+      border-radius: 28px;
+      padding: 28px;
+      box-shadow: var(--shadow);
+      margin-bottom: 24px;
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      inset: auto -60px -60px auto;
+      width: 220px;
+      height: 220px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255,255,255,0.18), transparent 65%);
+      filter: blur(10px);
+    }
+
+    .hero-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .badge .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--warning);
+      box-shadow: 0 0 18px currentColor;
+    }
+
+    .badge.connected .dot {
+      background: var(--success);
+    }
+
+    .badge.error .dot {
+      background: var(--danger);
+    }
+
+    h1 {
+      margin: 18px 0 8px;
+      font-size: clamp(32px, 5vw, 54px);
+      line-height: 1.02;
+      letter-spacing: -0.04em;
+    }
+
+    .subtitle {
+      margin: 0;
+      max-width: 760px;
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1.6;
+    }
+
+    .hero-stats {
+      margin-top: 24px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .stat {
+      padding: 18px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .stat-label {
+      color: var(--muted);
+      font-size: 13px;
+      margin-bottom: 8px;
+    }
+
+    .stat-value {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 330px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .panel {
+      border: 1px solid var(--border);
+      background: var(--panel);
+      backdrop-filter: blur(14px);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+    }
+
+    .sidebar {
+      padding: 22px;
+      position: sticky;
+      top: 20px;
+    }
+
+    .section-title {
+      margin: 0 0 14px;
+      font-size: 15px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .info-card {
+      padding: 16px;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.04);
+      margin-bottom: 12px;
+    }
+
+    .info-card strong {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 15px;
+    }
+
+    .info-card span {
+      display: block;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+      word-break: break-word;
+    }
+
+    .main {
+      min-height: 480px;
+      padding: 22px;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .search {
+      flex: 1;
+      min-width: 240px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 14px;
+    }
+
+    .search input {
+      width: 100%;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: var(--text);
+      font-size: 14px;
+    }
+
+    .search input::placeholder {
+      color: #99a5ce;
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      border-radius: 14px;
+      padding: 12px 16px;
+      cursor: pointer;
+      font-weight: 700;
+      transition: transform .15s ease, background .15s ease;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+      background: rgba(255, 255, 255, 0.10);
+    }
+
+    .feed {
+      display: grid;
+      gap: 16px;
+    }
+
+    .empty {
+      display: grid;
+      place-items: center;
+      min-height: 320px;
+      text-align: center;
+      color: var(--muted);
+      border: 1px dashed var(--border);
+      border-radius: 24px;
+      background: rgba(255, 255, 255, 0.03);
+      padding: 24px;
+    }
+
+    .notice {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.045));
+      border-radius: 22px;
+      padding: 18px;
+      transition: transform .2s ease, border-color .2s ease;
+    }
+
+    .notice:hover {
+      transform: translateY(-2px);
+      border-color: rgba(255,255,255,0.26);
+    }
+
+    .notice::before {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 5px;
+      background: linear-gradient(180deg, var(--accent), var(--accent-2));
+    }
+
+    .notice-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .notice-title {
+      margin: 0;
+      font-size: 20px;
+      letter-spacing: -0.02em;
+    }
+
+    .pill {
+      white-space: nowrap;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(124, 58, 237, 0.16);
+      color: #d7c4ff;
+      border: 1px solid rgba(124, 58, 237, 0.28);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .notice-message {
+      margin: 0 0 14px;
+      color: #dbe5ff;
+      line-height: 1.7;
+      white-space: pre-wrap;
+    }
+
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .meta-item {
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .toast-wrap {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      width: min(380px, calc(100vw - 24px));
+      display: grid;
+      gap: 10px;
+      z-index: 9999;
+    }
+
+    .toast {
+      border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(11,16,32,0.92);
+      backdrop-filter: blur(14px);
+      color: var(--text);
+      border-radius: 18px;
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+      animation: slideIn .3s ease;
+    }
+
+    .toast strong {
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    .toast small {
+      color: var(--muted);
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateY(-10px) scale(.98);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @media (max-width: 920px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        position: static;
+      }
+
+      .hero-stats {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="toast-wrap" id="toastWrap"></div>
+
+  <div class="shell">
+    <section class="hero">
+      <div class="hero-top">
+        <div class="badge" id="statusBadge">
+          <span class="dot"></span>
+          <span id="statusText">Conectando ao stream de avisos...</span>
+        </div>
+        <div class="badge">
+          <span>Canal em tempo real • SSE</span>
+        </div>
+      </div>
+
+      <h1>Central de Avisos</h1>
+      <p class="subtitle">
+        Receba notificações operacionais e comunicados importantes em tempo real, diretamente do broker de eventos.
+        A tela abaixo escuta continuamente o canal de avisos e exibe novas mensagens assim que são processadas.
+      </p>
+
+      <div class="hero-stats">
+        <div class="stat">
+          <div class="stat-label">Avisos recebidos</div>
+          <div class="stat-value" id="totalAvisos">0</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Último recebimento</div>
+          <div class="stat-value" id="ultimoRecebimento">--:--</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Conexão</div>
+          <div class="stat-value" id="estadoConexao">Aguardando</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="layout">
+      <aside class="panel sidebar">
+        <h2 class="section-title">Status do canal</h2>
+
+        <div class="info-card">
+          <strong>Client ID</strong>
+          <span id="clientId">Aguardando conexão...</span>
+        </div>
+
+        <div class="info-card">
+          <strong>Endpoint SSE</strong>
+          <span id="endpointInfo">http://localhost:5000/events/avisos</span>
+        </div>
+
+        <div class="info-card">
+          <strong>Último autor</strong>
+          <span id="ultimoAutor">Nenhum aviso recebido ainda</span>
+        </div>
+
+        <div class="info-card">
+          <strong>Último título</strong>
+          <span id="ultimoTitulo">Nenhum aviso recebido ainda</span>
+        </div>
+      </aside>
+
+      <main class="panel main">
+        <div class="toolbar">
+          <div class="search">
+            <span>🔎</span>
+            <input id="searchInput" type="text" placeholder="Filtrar por título, autor ou conteúdo..." />
+          </div>
+          <button class="btn" id="clearBtn">Limpar painel</button>
+        </div>
+
+        <div class="feed" id="feed"></div>
+        <div class="empty" id="emptyState">
+          <div>
+            <h3 style="margin:0 0 10px; font-size: 24px;">Aguardando novos avisos</h3>
+            <p style="margin:0; max-width: 560px; line-height:1.7;">
+              Assim que o consumer processar uma nova mensagem no tópico <strong>avisos</strong>, ela aparecerá aqui instantaneamente.
+            </p>
+          </div>
+        </div>
+      </main>
+    </section>
+  </div>
+
+  <script>
+    const SSE_URL = "http://localhost:3002/events/avisos";
+
+    const statusBadge = document.getElementById("statusBadge");
+    const statusText = document.getElementById("statusText");
+    const clientIdEl = document.getElementById("clientId");
+    const totalAvisosEl = document.getElementById("totalAvisos");
+    const ultimoRecebimentoEl = document.getElementById("ultimoRecebimento");
+    const estadoConexaoEl = document.getElementById("estadoConexao");
+    const ultimoAutorEl = document.getElementById("ultimoAutor");
+    const ultimoTituloEl = document.getElementById("ultimoTitulo");
+    const feedEl = document.getElementById("feed");
+    const emptyStateEl = document.getElementById("emptyState");
+    const toastWrap = document.getElementById("toastWrap");
+    const searchInput = document.getElementById("searchInput");
+    const clearBtn = document.getElementById("clearBtn");
+
+    let totalAvisos = 0;
+    let notices = [];
+
+    function updateConnection(state, text) {
+      statusBadge.classList.remove("connected", "error");
+      if (state === "connected") statusBadge.classList.add("connected");
+      if (state === "error") statusBadge.classList.add("error");
+      statusText.textContent = text;
+      estadoConexaoEl.textContent = state === "connected" ? "Ativa" : state === "error" ? "Erro" : "Conectando";
+    }
+
+    function formatDate(iso) {
+      const date = new Date(iso);
+      return date.toLocaleString("pt-BR");
+    }
+
+    function formatTime(iso) {
+      const date = new Date(iso);
+      return date.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    }
+
+    function showToast(title, message) {
+      const el = document.createElement("div");
+      el.className = "toast";
+      el.innerHTML = `<strong>${title}</strong><small>${message}</small>`;
+      toastWrap.prepend(el);
+
+      setTimeout(() => {
+        el.remove();
+      }, 5000);
+    }
+
+    function renderNotices() {
+      const term = searchInput.value.trim().toLowerCase();
+
+      const filtered = notices.filter((notice) => {
+        const content = [
+          notice.titulo || "",
+          notice.mensagem || "",
+          notice.autor || "",
+          notice.role || "",
+        ].join(" ").toLowerCase();
+
+        return content.includes(term);
+      });
+
+      feedEl.innerHTML = "";
+
+      if (filtered.length === 0) {
+        emptyStateEl.style.display = "grid";
+        return;
+      }
+
+      emptyStateEl.style.display = "none";
+
+      filtered.forEach((notice) => {
+        const article = document.createElement("article");
+        article.className = "notice";
+
+        article.innerHTML = `
+          <div class="notice-head">
+            <div>
+              <h3 class="notice-title">${notice.titulo || "Aviso sem título"}</h3>
+            </div>
+            <span class="pill">${notice.role || "sistema"}</span>
+          </div>
+          <p class="notice-message">${notice.mensagem || "(sem conteúdo)"}</p>
+          <div class="meta">
+            <span class="meta-item">Autor: ${notice.autor || "desconhecido"}</span>
+            <span class="meta-item">Origem: ${notice.origem || "não informada"}</span>
+            <span class="meta-item">Recebido em: ${formatDate(notice.dataHora || notice.receivedAt || new Date().toISOString())}</span>
+          </div>
+        `;
+
+        feedEl.appendChild(article);
+      });
+    }
+
+    function addNotice(rawEventData) {
+      const payload = rawEventData.value && typeof rawEventData.value === "object"
+        ? rawEventData.value
+        : rawEventData;
+
+      notices.unshift(payload);
+      totalAvisos += 1;
+
+      totalAvisosEl.textContent = String(totalAvisos);
+      ultimoRecebimentoEl.textContent = formatTime(payload.dataHora || rawEventData.receivedAt || new Date().toISOString());
+      ultimoAutorEl.textContent = payload.autor || "desconhecido";
+      ultimoTituloEl.textContent = payload.titulo || "Aviso sem título";
+
+      renderNotices();
+      showToast(payload.titulo || "Novo aviso", payload.mensagem || "Uma nova mensagem foi recebida.");
+    }
+
+    clearBtn.addEventListener("click", () => {
+      notices = [];
+      totalAvisos = 0;
+      totalAvisosEl.textContent = "0";
+      ultimoRecebimentoEl.textContent = "--:--";
+      ultimoAutorEl.textContent = "Nenhum aviso recebido ainda";
+      ultimoTituloEl.textContent = "Nenhum aviso recebido ainda";
+      renderNotices();
+    });
+
+    searchInput.addEventListener("input", renderNotices);
+
+    updateConnection("connecting", "Conectando ao stream de avisos...");
+
+    const source = new EventSource(SSE_URL);
+
+    source.addEventListener("connected", (event) => {
+      const data = JSON.parse(event.data);
+      clientIdEl.textContent = data.clientId;
+      updateConnection("connected", "Conexão em tempo real estabelecida com sucesso");
+    });
+
+    source.addEventListener("aviso", (event) => {
+      const data = JSON.parse(event.data);
+      addNotice(data);
+    });
+
+    source.onerror = () => {
+      updateConnection("error", "Falha na conexão. Tentando reconectar automaticamente...");
+    };
+
+    renderNotices();
+  </script>
+</body>
+</html>

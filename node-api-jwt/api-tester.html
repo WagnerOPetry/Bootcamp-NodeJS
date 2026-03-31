@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API JWT Tester</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</head>
+<body class="bg-light">
+    <div class="container my-5">
+        <h1 class="text-center mb-4">🧪 API JWT Tester</h1>
+        <p class="text-center text-muted mb-4">Base URL: <strong>http://localhost:3001</strong></p>
+        
+        <!-- Status -->
+        <div class="card mb-4 shadow-sm">
+            <div class="card-header">
+                <h5><i class="bi bi-info-circle"></i> Status</h5>
+            </div>
+            <div class="card-body">
+                <div id="status" class="alert alert-warning">
+                    <i class="bi bi-x-circle"></i> Não autenticado
+                </div>
+                <div>
+                    Token: <span id="token-display" class="badge bg-secondary">Nenhum</span>
+                    <button id="clear-token" class="btn btn-sm btn-outline-danger ms-2">Limpar</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Response -->
+        <div class="card mb-4 shadow-sm">
+            <div class="card-header">
+                <h5><i class="bi bi-reply-all"></i> Resposta <span id="response-status" class="badge bg-light"></span></h5>
+            </div>
+            <div class="card-body">
+                <pre id="response" class="language-json bg-light p-3 rounded"><code>{"status": "Clique para testar"}</code></pre>
+            </div>
+        </div>
+
+        <!-- Buttons for endpoints -->
+        <div class="row g-3">
+            <div class="col-md-6">
+                <div class="card shadow-sm">
+                    <div class="card-body text-center">
+                        <h6>🔐 POST /auth/login</h6>
+                        <div class="mb-3">
+                            <input type="email" id="email" class="form-control form-control-sm" placeholder="email">
+                            <input type="password" id="password" class="form-control form-control-sm mt-1" placeholder="senha">
+                        </div>
+                        <button id="login-btn" class="btn btn-primary w-100">Login</button>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card shadow-sm">
+                    <div class="card-body text-center">
+                        <h6>✅ GET /auth/validate</h6>
+                        <button id="validate-btn" class="btn btn-success w-100">Validar Token</button>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card shadow-sm">
+                    <div class="card-body text-center">
+                        <h6>🔒 GET /me</h6>
+                        <button id="me-btn" class="btn btn-info w-100">Meu Perfil</button>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card shadow-sm">
+                    <div class="card-body text-center">
+                        <h6>👑 GET /admin</h6>
+                        <button id="admin-btn" class="btn btn-warning w-100">Admin</button>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12">
+                <div class="card shadow-sm">
+                    <div class="card-body text-center">
+                        <h6>🚪 POST /auth/logout</h6>
+                        <button id="logout-btn" class="btn btn-danger w-100">Logout</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const BASE_URL = 'http://localhost:3001';
+        let accessToken = localStorage.getItem('jwt-token') || null;
+
+        function updateStatus() {
+            const status = document.getElementById('status');
+            const tokenDisplay = document.getElementById('token-display');
+            
+            if (accessToken) {
+                status.innerHTML = '<i class="bi bi-check-circle text-success"></i> Autenticado';
+                status.className = 'alert alert-success';
+                tokenDisplay.textContent = accessToken.slice(0,20) + '...';
+                tokenDisplay.className = 'badge bg-success';
+            } else {
+                status.innerHTML = '<i class="bi bi-x-circle text-danger"></i> Não autenticado';
+                status.className = 'alert alert-warning';
+                tokenDisplay.textContent = 'Nenhum';
+                tokenDisplay.className = 'badge bg-secondary';
+            }
+        }
+
+        function showResponse(data, statusCode = 200) {
+            const pre = document.getElementById('response').querySelector('code');
+            const statusBadge = document.getElementById('response-status');
+            
+            statusBadge.textContent = statusCode;
+            statusBadge.className = `badge ${statusCode >= 400 ? 'bg-danger' : 'bg-success'}`;
+            
+            pre.textContent = JSON.stringify(data, null, 2);
+        }
+
+        async function callApi(endpoint, options = {}) {
+            try {
+                const response = await fetch(`${BASE_URL}${endpoint}`, {
+                    credentials: 'include',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        ...(accessToken && {'Authorization': `Bearer ${accessToken}`})
+                    },
+                    ...options
+                });
+
+                const data = await response.json();
+                showResponse(data, response.status);
+
+                if (response.status === 401) {
+                    localStorage.removeItem('jwt-token');
+                    accessToken = null;
+                    updateStatus();
+                }
+            } catch (error) {
+                showResponse({error: error.message}, 500);
+            }
+        }
+
+        // Events
+        document.getElementById('login-btn').onclick = async () => {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            await callApi('/auth/login', {
+                method: 'POST',
+                body: JSON.stringify({email, password})
+            });
+        };
+
+        document.getElementById('validate-btn').onclick = () => callApi('/auth/validate');
+        document.getElementById('me-btn').onclick = () => callApi('/me');
+        document.getElementById('admin-btn').onclick = () => callApi('/admin');
+        document.getElementById('logout-btn').onclick = async () => {
+            await callApi('/auth/logout', {method: 'POST'});
+            accessToken = null;
+            localStorage.removeItem('jwt-token');
+        };
+        document.getElementById('clear-token').onclick = () => {
+            accessToken = null;
+            localStorage.removeItem('jwt-token');
+            updateStatus();
+        };
+
+        // On login success
+        window.addEventListener('message', (e) => {
+            if (e.data.accessToken) {
+                accessToken = e.data.accessToken;
+                localStorage.setItem('jwt-token', accessToken);
+                updateStatus();
+            }
+        });
+
+        updateStatus();
+    </script>
+</body>
+</html>]]>

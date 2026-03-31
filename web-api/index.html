@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API de Venda de Ingressos</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px 0;
+        }
+        .container-main {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        .nav-tabs .nav-link {
+            color: #667eea;
+            font-weight: 600;
+            border: none;
+            border-bottom: 3px solid transparent;
+        }
+        .nav-tabs .nav-link:hover {
+            border-bottom: 3px solid #667eea;
+        }
+        .nav-tabs .nav-link.active {
+            color: white;
+            background: #667eea;
+            border: none;
+            border-bottom: 3px solid #667eea;
+        }
+        .table-section {
+            margin-top: 20px;
+        }
+        .btn-primary {
+            background: #667eea;
+            border: none;
+        }
+        .btn-primary:hover {
+            background: #764ba2;
+        }
+        .card-form {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .alert-custom {
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        .loading {
+            display: none;
+            text-align: center;
+        }
+        .action-buttons {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+        .status-badge {
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+        .status-ativo {
+            background: #d4edda;
+            color: #155724;
+        }
+        .status-inativo {
+            background: #f8d7da;
+            color: #721c24;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-main container-lg">
+        <div class="header">
+            <h1><i class="bi bi-api"></i> API de Venda de Ingressos</h1>
+            <p class="mb-0">Teste sua API REST com Bootstrap</p>
+        </div>
+
+        <!-- Navegação com abas -->
+        <div class="p-4">
+            <ul class="nav nav-tabs" id="mainTabs">
+                <li class="nav-item">
+                    <button class="nav-link active" id="clientes-tab" data-bs-toggle="tab" data-bs-target="#clientes">
+                        <i class="bi bi-person"></i> Clientes
+                    </button>
+                </li>
+                <li class="nav-item">
+                    <button class="nav-link" id="shows-tab" data-bs-toggle="tab" data-bs-target="#shows">
+                        <i class="bi bi-music-note-beamed"></i> Shows
+                    </button>
+                </li>
+                <li class="nav-item">
+                    <button class="nav-link" id="ingressos-tab" data-bs-toggle="tab" data-bs-target="#ingressos">
+                        <i class="bi bi-ticket-perforated"></i> Ingressos
+                    </button>
+                </li>
+                <li class="nav-item">
+                    <button class="nav-link" id="produtos-tab" data-bs-toggle="tab" data-bs-target="#produtos">
+                        <i class="bi bi-box-seam"></i> Produtos
+                    </button>
+                </li>
+                <li class="nav-item">
+                    <button class="nav-link" id="usuarios-tab" data-bs-toggle="tab" data-bs-target="#usuarios">
+                        <i class="bi bi-person"></i> Usuários
+                    </button>
+                </li>
+                <li class="nav-item">
+                    <button class="nav-link" id="auth-tab" data-bs-toggle="tab" data-bs-target="#auth">
+                        <i class="bi bi-shield-lock"></i> Autenticação
+                    </button>
+                </li>
+                <li class="nav-item">
+                    <button class="nav-link" id="notificacoes-tab" data-bs-toggle="tab" data-bs-target="#notificacoes">
+                        <i class="bi bi-bell"></i> Notificações
+                    </button>
+                </li>
+            </ul>
+
+            <!-- Conteúdo das abas -->
+            <div class="tab-content" id="mainTabsContent">
+                <!-- ABA CLIENTES -->
+                <div class="tab-pane fade show active" id="clientes">
+                    <!-- Alertas -->
+                    <div id="clienteAlert"></div>
+
+                    <!-- Formulário para criar/atualizar cliente -->
+                    <div class="card-form">
+                        <h5 class="mb-3"><i class="bi bi-plus-circle"></i> Novo Cliente</h5>
+                        <form id="clienteForm">
+                            <input type="hidden" id="clienteId">
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="clienteNome" class="form-label">Nome *</label>
+                                    <input type="text" class="form-control" id="clienteNome" required
+                                           placeholder="Digite o nome" minlength="3" maxlength="120">
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="clienteEmail" class="form-label">E-mail *</label>
+                                    <input type="email" class="form-control" id="clienteEmail" required
+                                           placeholder="exemplo@email.com">
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="clienteIdade" class="form-label">Idade *</label>
+                                    <input type="number" class="form-control" id="clienteIdade" required
+                                           placeholder="18" min="0">
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="clienteCpf" class="form-label">CPF *</label>
+                                    <input type="text" class="form-control" id="clienteCpf" required
+                                           placeholder="123.456.789-00" minlength="11" maxlength="14">
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="clienteAtivo" class="form-label">Status</label>
+                                    <select class="form-control" id="clienteAtivo">
+                                        <option value="true">Ativo</option>
+                                        <option value="false">Inativo</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-primary me-2">
+                                <i class="bi bi-check-circle"></i> Salvar Cliente
+                            </button>
+                            <button type="button" class="btn btn-secondary" id="clienteLimpar">
+                                <i class="bi bi-arrow-clockwise"></i> Limpar
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Tabela de clientes -->
+                    <div class="table-section">
+                        <h5 class="mb-3"><i class="bi bi-list-ul"></i> Lista de Clientes</h5>
+                        <div class="loading" id="clienteLoading">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Carregando...</span>
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-hover" id="clienteTable">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Nome</th>
+                                        <th>E-mail</th>
+                                        <th>Idade</th>
+                                        <th>CPF</th>
+                                        <th>Status</th>
+                                        <th>Ações</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="clienteTableBody">
+                                    <tr>
+                                        <td colspan="7" class="text-center text-muted">Carregando...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ABA SHOWS -->
+                <div class="tab-pane fade" id="shows">
+                    <!-- Alertas -->
+                    <div id="showAlert"></div>
+
+                    <!-- Formulário para criar/atualizar show -->
+                    <div class="card-form">
+                        <h5 class="mb-3"><i class="bi bi-plus-circle"></i> Novo Show</h5>
+                        <form id="showForm">
+                            <input type="hidden" id="showId">
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="showNomeArtista" class="form-label">Nome do Artista *</label>
+                                    <input type="text" class="form-control" id="showNomeArtista" required
+                                           placeholder="Nome do artista" minlength="1">
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="showData" class="form-label">Data *</label>
+                                    <input type="date" class="form-control" id="showData" required>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="showLocal" class="form-label">Local *</label>
+                                    <input type="text" class="form-control" id="showLocal" required
+                                           placeholder="Local do show">
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="showCidade" class="form-label">Cidade *</label>
+                                    <input type="text" class="form-control" id="showCidade" required
+                                           placeholder="Cidade">
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="showPrecoIngresso" class="form-label">Preço do Ingresso *</label>
+                                    <input type="number" class="form-control" id="showPrecoIngresso" required
+                                           placeholder="0.00" min="0" step="0.01">
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="showQuantidadeIngressos" class="form-label">Quantidade de Ingressos *</label>
+                                    <input type="number" class="form-control" id="showQuantidadeIngressos" required
+                                           placeholder="0" min="0">
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="showAtivo" class="form-label">Status</label>
+                                    <select class="form-control" id="showAtivo">
+                                        <option value="true">Ativo</option>
+                                        <option value="false">Inativo</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-primary me-2">
+                                <i class="bi bi-check-circle"></i> Salvar Show
+                            </button>
+                            <button type="button" class="btn btn-secondary" id="showLimpar">
+                                <i class="bi bi-arrow-clockwise"></i> Limpar
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Botões para listar shows -->
+                    <div class="mb-3">
+                        <button class="btn btn-info me-2" onclick="listarShows()">
+                            <i class="bi bi-list-ul"></i> Listar Todos
+                        </button>
+                        <button class="btn btn-success" onclick="listarShowsDisponiveis()">
+                            <i class="bi bi-check-circle"></i> Listar Disponíveis
+                        </button>
+                    </div>
+
+                    <!-- Tabela de shows -->
+                    <div class="table-section">
+                        <h5 class="mb-3"><i class="bi bi-list-ul"></i> Lista de Shows</h5>
+                        <div class="loading" id="showLoading">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Carregando...</span>
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-hover" id="showTable">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Artista</th>
+                                        <th>Data</th>
+                                        <th>Local</th>
+                                        <th>Cidade</th>
+                                        <th>Preço</th>
+                                        <th>Ingressos</th>
+                                        <th>Status</th>
+                                        <th>Ações</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="showTableBody">
+                                    <tr>
+                                        <td colspan="9" class="text-center text-muted">Carregando...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ABA INGRESSOS -->
+                <div class="tab-pane fade" id="ingressos">
+                    <!-- Alertas -->
+                    <div id="ingressoAlert"></div>
+
+                    <!-- Formulário para comprar ingresso -->
+                    <div class="card-form">
+                        <h5 class="mb-3"><i class="bi bi-ticket-perforated"></i> Comprar Ingresso</h5>
+                        <form id="ingressoForm">
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="ingressoClienteId" class="form-label">ID do Cliente *</label>
+                                    <input type="number" class="form-control" id="ingressoClienteId" required
+                                           placeholder="ID do cliente">
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="ingressoShowId" class="form-label">ID do Show *</label>
+                                    <input type="number" class="form-control" id="ingressoShowId" required
+                                           placeholder="ID do show">
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-warning">
+                                <i class="bi bi-cart-plus"></i> Comprar Ingresso
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- ABA PRODUTOS -->
+                <div class="tab-pane fade" id="produtos">
+                    <!-- Alertas -->
+                    <div id="produtoAlert"></div>
+
+                    <!-- Formulário para criar/atualizar produto -->
+                    <div class="card-form">
+                        <h5 class="mb-3"><i class="bi bi-plus-circle"></i> Novo Produto</h5>
+                        <form id="produtoForm">
+                            <input type="hidden" id="produtoId">
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="produtoNome" class="form-label">Nome *</label>
+                                    <input type="text" class="form-control" id="produtoNome" required
+                                           placeholder="Digite o nome do produto" minlength="3" maxlength="120">
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="produtoPreco" class="form-label">Preço *</label>
+                                    <input type="number" class="form-control" id="produtoPreco" required
+                                           placeholder="0.00" min="0" step="0.01">
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="produtoEstoque" class="form-label">Estoque *</label>
+                                    <input type="number" class="form-control" id="produtoEstoque" required
+                                           placeholder="0" min="0">
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="produtoAtivo" class="form-label">Status</label>
+                                    <select class="form-control" id="produtoAtivo">
+                                        <option value="true">Ativo</option>
+                                        <option value="false">Inativo</option>
+                                    </select>
+                                </div>
+                                <div class="col-12 mb-3">
+                                    <label for="produtoDescricao" class="form-label">Descrição *</label>
+                                    <textarea class="form-control" id="produtoDescricao" rows="3" required
+                                              placeholder="Digite uma descrição" minlength="3" maxlength="500"></textarea>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-primary me-2">
+                                <i class="bi bi-check-circle"></i> Salvar Produto
+                            </button>
+                            <button type="button" class="btn btn-secondary" id="produtoLimpar">
+                                <i class="bi bi-arrow-clockwise"></i> Limpar
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Tabela de produtos -->
+                    <div class="table-section">
+                        <h5 class="mb-3"><i class="bi bi-list-ul"></i> Lista de Produtos</h5>
+                        <div class="loading" id="produtoLoading">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Carregando...</span>
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-hover" id="produtoTable">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Nome</th>
+                                        <th>Preço</th>
+                                        <th>Estoque</th>
+                                        <th>Status</th>
+                                        <th>Ações</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="produtoTableBody">
+                                    <tr>
+                                        <td colspan="6" class="text-center text-muted">Carregando...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ABA USUÁRIOS -->
+                <div class="tab-pane fade" id="usuarios">
+                    <!-- Alertas -->
+                    <div id="usuarioAlert"></div>
+
+                    <!-- Formulário para criar/atualizar usuário -->
+                    <div class="card-form">
+                        <h5 class="mb-3"><i class="bi bi-plus-circle"></i> Novo Usuário</h5>
+                        <form id="usuarioForm">
+                            <input type="hidden" id="usuarioId">
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="usuarioNome" class="form-label">Nome *</label>
+                                    <input type="text" class="form-control" id="usuarioNome" required
+                                           placeholder="Digite o nome" minlength="3" maxlength="120">
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="usuarioEmail" class="form-label">E-mail *</label>
+                                    <input type="email" class="form-control" id="usuarioEmail" required
+                                           placeholder="exemplo@email.com">
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="usuarioAtivo" class="form-label">Status</label>
+                                    <select class="form-control" id="usuarioAtivo">
+                                        <option value="true">Ativo</option>
+                                        <option value="false">Inativo</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-primary me-2">
+                                <i class="bi bi-check-circle"></i> Salvar Usuário
+                            </button>
+                            <button type="button" class="btn btn-secondary" id="usuarioLimpar">
+                                <i class="bi bi-arrow-clockwise"></i> Limpar
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Tabela de usuários -->
+                    <div class="table-section">
+                        <h5 class="mb-3"><i class="bi bi-list-ul"></i> Lista de Usuários</h5>
+                        <div class="loading" id="usuarioLoading">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Carregando...</span>
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-hover" id="usuarioTable">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Nome</th>
+                                        <th>E-mail</th>
+                                        <th>Status</th>
+                                        <th>Ações</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="usuarioTableBody">
+                                    <tr>
+                                        <td colspan="5" class="text-center text-muted">Carregando...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ABA AUTENTICAÇÃO -->
+                <div class="tab-pane fade" id="auth">
+                    <div id="authAlert"></div>
+                    <div class="card-form">
+                        <h5 class="mb-3"><i class="bi bi-box-arrow-in-right"></i> Login (JWT API 3001)</h5>
+                        <form id="authForm">
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="authEmail" class="form-label">E-mail</label>
+                                    <input type="email" class="form-control" id="authEmail" placeholder="user@example.com">
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="authPassword" class="form-label">Senha</label>
+                                    <input type="password" class="form-control" id="authPassword" placeholder="senha">
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-primary me-2" id="loginBtn">
+                                <i class="bi bi-box-arrow-in-right"></i> Login
+                            </button>
+                            <button type="button" class="btn btn-success me-2" id="validateBtn">
+                                <i class="bi bi-check-lg"></i> Validar Token
+                            </button>
+                            <button type="button" class="btn btn-warning me-2" id="logoutBtn" style="display: none;">
+                                <i class="bi bi-box-arrow-right"></i> Logout
+                            </button>
+                            <button type="button" class="btn btn-secondary" id="clearTokenBtn">
+                                <i class="bi bi-eraser"></i> Limpar Token
+                            </button>
+                        </form>
+                    </div>
+                    <div class="table-section">
+                        <h5 class="mb-3"><i class="bi bi-info-circle"></i> Status Autenticação</h5>
+                        <div id="authStatus" class="alert alert-info">
+                            Token: Nenhum | Status: Não autenticado
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ABA NOTIFICAÇÕES -->
+                <div class="tab-pane fade" id="notificacoes">
+                    <div id="notifAlert"></div>
+                    <div class="card-form">
+                        <h5 class="mb-3"><i class="bi bi-bell"></i> Notificações em Tempo Real (Broker 3002)</h5>
+                        <button class="btn btn-primary mb-3" id="connectSSE">
+                            <i class="bi bi-play-circle"></i> Conectar SSE
+                        </button>
+                        <button class="btn btn-danger mb-3" id="disconnectSSE" style="display: none;">
+                            <i class="bi bi-stop-circle"></i> Desconectar
+                        </button>
+                    </div>
+                    <div id="sseStatus" class="alert alert-info mb-3">
+                        Status: Desconectado
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Data</th>
+                                    <th>Título</th>
+                                    <th>Mensagem</th>
+                                    <th>Autor</th>
+                                </tr>
+                            </thead>
+                            <tbody id="notificacoesTableBody">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de confirmação -->
+    <div class="modal fade" id="confirmModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Confirmar Ação</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p id="confirmMessage"></p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-danger" id="confirmBtn">Deletar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
